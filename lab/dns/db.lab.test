@@ -1,0 +1,13 @@
+$TTL 60
+@   IN  SOA ns.lab.test. admin.lab.test. (
+            2026112301 ; serial
+            3600       ; refresh
+            600        ; retry
+            1209600    ; expire
+            60 )       ; negative TTL
+
+@   IN  NS  ns.lab.test.
+
+ns      IN  A   172.20.0.53
+bank    IN  A   172.20.0.50
+www     IN  A   172.20.0.50

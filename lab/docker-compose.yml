@@ -1,0 +1,54 @@
+name: lab
+
+services:
+  resolver:
+    image: internetsystemsconsortium/bind9:9.18
+    container_name: resolver
+    hostname: resolver.lab.test
+    restart: unless-stopped
+    command: ["-g"]
+    networks:
+      labnet:
+        ipv4_address: 172.20.0.53
+    volumes:
+      - ./dns/named.conf:/etc/bind/named.conf:ro
+      - ./dns/db.lab.test:/etc/bind/db.lab.test:ro
+
+  realweb:
+    image: nginx:alpine
+    container_name: realweb
+    hostname: realweb.lab.test
+    restart: unless-stopped
+    networks:
+      labnet:
+        ipv4_address: 172.20.0.50
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+
+  victim:
+    build: ./victime
+    image: lab-victim:22.04
+    container_name: victim
+    hostname: victim.lab.test
+    stdin_open: true
+    tty: true
+    dns:
+      - 172.20.0.53
+    dns_search:
+      - lab.test
+    networks:
+      labnet:
+        ipv4_address: 172.20.0.10
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+networks:
+  labnet:
+    driver: macvlan
+    driver_opts:
+      parent: ${MACVLAN_PARENT:-ens37}
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+          gateway: 172.20.0.1

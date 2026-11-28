@@ -1,0 +1,8 @@
+# Archives générées localement
+*.zip
+
+# Fichiers temporaires
+*.pid
+*.log
+.DS_Store
+Thumbs.db
