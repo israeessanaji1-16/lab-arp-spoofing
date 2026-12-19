@@ -1,0 +1,70 @@
+====================================================================
+ DEMONSTRATION DNSSEC — Personne 4
+ Date        : 2026-12-19T20:35:39Z (UTC)
+ BIND        : BIND 9.20.31-1-Debian (Stable Release) <id:>
+ Methode     : ilot de confiance lab.test, ancre = DNSKEY locale
+====================================================================
+
+[*] Montage de l'ilot de confiance (auth signe / val validant / rogue falsifie)...
+    Ancre de confiance (DNSKEY KSK lab.test) :
+      257 3 13 "zxeHBUC+JVpMneKUZuBd9NcMMsh5xXnv9WIhyF37+lGthEBVKjFZSADLAaLdQdbBWTTmmrO1lZHvncL/W0H29g=="
+
+####################################################################
+# PREUVE 1 — La zone lab.test est signee (DNSKEY + RRSIG)
+####################################################################
+--- DNSKEY lab.test (algo 13 = ECDSAP256SHA256) ---
+lab.test.		3600 IN	DNSKEY 257 3 13 (
+				zxeHBUC+JVpMneKUZuBd9NcMMsh5xXnv9WIhyF37+lGt
+				hEBVKjFZSADLAaLdQdbBWTTmmrO1lZHvncL/W0H29g==
+				) ; KSK; alg = ECDSAP256SHA256 ; key id = 55037
+--- bank.lab.test A + sa signature RRSIG ---
+bank.lab.test.		60	IN	A	172.20.0.50
+bank.lab.test.		60	IN	RRSIG	A 13 3 60 20270102140958 20261219193541 55037 lab.test. 5JNT1HIX+3CQu8LReU8v8O0ASAwtthQA07Dx5GlowV91/8YAIQOwB0DY pUb4VcJ1YXrsuFaNt+blxXI7rt97JA==
+
+####################################################################
+# PREUVE 2 — Resolution LEGITIME validee cryptographiquement
+####################################################################
+--- Resolveur validant val (port 5300) : on attend le flag 'ad' et 172.20.0.50 ---
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 18636
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+; EDNS: version: 0, flags: do; udp: 1232
+bank.lab.test.		60	IN	A	172.20.0.50
+bank.lab.test.		60	IN	RRSIG	A 13 3 60 20270102140958 20261219193541 55037 lab.test. 5JNT1HIX+3CQu8LReU8v8O0ASAwtthQA07Dx5GlowV91/8YAIQOwB0DY pUb4VcJ1YXrsuFaNt+blxXI7rt97JA==
+
+--- delv (validateur de reference) contre l'autoritatif signe ---
+; fully validated
+bank.lab.test.		60	IN	A	172.20.0.50
+bank.lab.test.		60	IN	RRSIG	A 13 3 60 20270102140958 20261219193541 55037 lab.test. 5JNT1HIX+3CQu8LReU8v8O0ASAwtthQA07Dx5GlowV91/8YAIQOwB0DY pUb4VcJ1YXrsuFaNt+blxXI7rt97JA==
+
+####################################################################
+# PREUVE 3 — Reponse FALSIFIEE : acceptee AVANT, rejetee APRES
+####################################################################
+--- AVANT : victime vulnerable (resolveur rogue, aucune validation) ---
+    bank.lab.test -> 172.20.0.66   (172.20.0.66 = Kali : le faux site est ACCEPTE)
+
+--- APRES : resolveur validant interrogeant la meme source falsifiee ---
+    (port 5360, meme ancre lab.test) : on attend SERVFAIL
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 31952
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+; EDNS: version: 0, flags: do; udp: 1232
+
+--- delv contre la source falsifiee : chaine de confiance rompue ---
+;;   validating lab.test/SOA: got insecure response; parent indicates it should be secure
+;; deadlock found resolving 'bank.lab.test/DS/IN': 127.0.0.1#5355
+;; broken trust chain resolving 'bank.lab.test/A/IN': 127.0.0.1#5355
+;; resolution failed: broken trust chain
+
+####################################################################
+# CONCLUSION
+####################################################################
+  - Sans DNSSEC, l'injection DNS de la Personne 2 reussit : la victime
+    accepte bank.lab.test = 172.20.0.66 et chargerait le faux site.
+  - Avec validation DNSSEC (ancre lab.test), la reponse falsifiee n'a pas
+    de signature valide : le resolveur renvoie SERVFAIL. La victime
+    n'obtient AUCUNE adresse plutot qu'une fausse adresse.
+  - Limite experimentale : lab.test est une zone locale autoritative sans
+    chaine vers la racine ; la confiance repose sur une ancre statique
+    distribuee (ilot de confiance). En production, la chaine DS/DNSKEY
+    remonte jusqu'a la racine signee.
+
+[+] Transcription enregistree dans results/dnssec_demo.txt

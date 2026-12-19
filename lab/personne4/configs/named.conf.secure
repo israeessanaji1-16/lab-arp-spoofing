@@ -1,0 +1,56 @@
+// =====================================================================
+//  named.conf — MODE SECURISE (Personne 4)
+//  Resolveur BIND9 172.20.0.53 pour le labo lab.test
+//  Ajouts par rapport a la config de la Personne 1 :
+//    1. dnssec-validation auto  (le resolveur valide les reponses signees)
+//    2. zone lab.test signee     (dnssec-policy default + inline-signing)
+//    3. DNS over TLS  (DoT)       : listen-on port 853 tls
+//    4. DNS over HTTPS (DoH)      : listen-on port 443 tls http
+//  BIND 9.18 (image internetsystemsconsortium/bind9:9.18)
+//  La config vulnerable d'origine est conservee intacte (mode 1).
+// =====================================================================
+
+// --- Parametres TLS partages par DoT et DoH ---------------------------
+tls lab-tls {
+    key-file  "/etc/bind/tls/resolver.key";
+    cert-file "/etc/bind/tls/resolver.crt";
+};
+
+// --- Point d'acces HTTP pour DoH (RFC 8484) ---------------------------
+http lab-http {
+    endpoints { "/dns-query"; };
+};
+
+options {
+    directory "/var/cache/bind";          // dossier inscriptible (zone signee + journaux)
+    key-directory "/var/cache/bind";       // ou dnssec-policy stocke les cles
+
+    // Do53 classique (compatibilite avec le reste du labo)
+    listen-on       { any; };
+    listen-on-v6    { none; };
+
+    // DoT : DNS over TLS, port standard 853
+    listen-on port 853 tls lab-tls { any; };
+
+    // DoH : DNS over HTTPS, port standard 443, endpoint /dns-query
+    listen-on port 443 tls lab-tls http lab-http { any; };
+
+    recursion yes;
+    allow-query       { localhost; 172.20.0.0/24; };
+    allow-query-cache { localhost; 172.20.0.0/24; };
+    allow-recursion   { localhost; 172.20.0.0/24; };
+
+    // Le resolveur valide cryptographiquement les reponses DNSSEC
+    dnssec-validation auto;
+
+    forwarders { };
+    notify no;
+};
+
+// --- Zone du labo, signee automatiquement -----------------------------
+zone "lab.test" {
+    type master;
+    file "/etc/bind/db.lab.test";   // source non signee (lecture seule)
+    dnssec-policy default;          // KASP par defaut : CSK ECDSAP256SHA256 (algo 13)
+    inline-signing yes;             // obligatoire en 9.18 : BIND maintient la copie signee
+};

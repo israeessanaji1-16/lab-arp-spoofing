@@ -1,0 +1,55 @@
+====================================================================
+ DEMONSTRATION DNS CHIFFRE (DoT / DoH) — Personne 4
+ Date : 2026-12-19T20:35:45Z (UTC)  |  kdig, Knot DNS 3.5.8
+====================================================================
+[*] Montage du resolveur (Do53 :5300, DoT :5853, DoH :5443)...
+
+[*] Capture des trois transports pour la meme requete bank.lab.test A ...
+    [capture] captures/dns_do53_cleartext.pcap
+    [capture] captures/dns_dot_encrypted.pcap
+    [capture] captures/dns_doh_encrypted.pcap
+
+####################################################################
+# A. DNS CLASSIQUE (Do53) — la requete et la reponse sont EN CLAIR
+####################################################################
+--- Decodage protocole (tshark) ---
+    1	DNS	bank.lab.test	
+    2	DNS	bank.lab.test	172.20.0.50
+--- Question DNS lisible dans la capture ? (tshark dns.qry.name) ---
+    questions DNS en clair : 2   |   label 'bank' dans les octets : 2
+    => requete ET reponse EN CLAIR (interceptables et modifiables)
+
+####################################################################
+# B. DNS over TLS (DoT, port 853) — transport CHIFFRE
+####################################################################
+--- Protocoles vus par Wireshark (aucune couche DNS en clair) ---
+          8 TCP
+          1 TLSv1.2
+          7 TLSv1.3
+--- Couche DNS en clair ? (tshark -Y dns) ---
+    trames DNS en clair : 0
+    label 'bank' dans les octets : 0  -> requete CHIFFREE (invisible)
+
+####################################################################
+# C. DNS over HTTPS (DoH, port 443) — transport CHIFFRE
+####################################################################
+          9 TCP
+          1 TLSv1
+         12 TLSv1.3
+    trames DNS en clair : 0
+    label 'bank' dans les octets : 0  -> requete CHIFFREE (invisible)
+
+####################################################################
+# CONCLUSION
+####################################################################
+  - Do53 : le nom demande (bank.lab.test) et la reponse circulent en clair.
+    Un attaquant en MITM (ARP spoofing) peut les lire ET les reecrire
+    (c'est exactement l'injection dnsspoof de la Personne 2).
+  - DoT/DoH : seul du trafic TLS est visible ; le nom demande n'apparait
+    plus en clair. Une reponse injectee en UDP/53 par dnsspoof ne
+    correspond a aucune session TLS etablie : elle est ignoree.
+  - Limite : DoT/DoH protegent le CANAL client<->resolveur, pas la couche 2.
+    L'attaquant peut toujours couper la connexion (deni de service), et le
+    nom de serveur (SNI resolver.lab.test) peut rester visible sans ECH.
+
+[+] Transcription : results/encrypted_dns_demo.txt  |  pcaps dans captures/

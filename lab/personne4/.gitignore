@@ -1,0 +1,8 @@
+# Fichiers ephemeres des demonstrations (regeneres par les scripts)
+.run/
+__pycache__/
+*.pyc
+# Artefacts inline-signing eventuels a cote de la zone source
+configs/*.signed
+configs/*.signed.jnl
+configs/*.jbk

@@ -1,0 +1,29 @@
+# =====================================================================
+#  docker-compose.secure.yml — OVERLAY "mode securise" (Personne 4)
+#
+#  N'ECRASE PAS la config de la Personne 1. On l'empile par-dessus :
+#
+#    MODE 1 (vulnerable, attaques rejouables) :
+#        cd lab && make IFACE=ens37 up          # config d'origine
+#
+#    MODE 2 (securise : DNSSEC + DoT + DoH) :
+#        cd lab
+#        bash personne4/scripts/10_build_secure_resolver.sh   # genere le certificat
+#        docker compose -f docker-compose.yml \
+#                       -f personne4/docker-compose.secure.yml up -d --build
+#
+#  Les chemins sont relatifs au dossier lab/ (repertoire projet Compose).
+#  Avec macvlan, le resolveur est joignable directement en 172.20.0.53
+#  sur les ports 53 (Do53), 853 (DoT) et 443 (DoH) : pas de "ports:" a publier.
+# =====================================================================
+name: lab
+
+services:
+  resolver:
+    volumes:
+      # On remplace la named.conf d'origine par la version securisee...
+      - ./personne4/configs/named.conf.secure:/etc/bind/named.conf:ro
+      # ...on garde la meme zone source (non signee ; BIND la signe en inline)...
+      - ./dns/db.lab.test:/etc/bind/db.lab.test:ro
+      # ...et on monte le certificat TLS pour DoT/DoH.
+      - ./personne4/configs/tls:/etc/bind/tls:ro

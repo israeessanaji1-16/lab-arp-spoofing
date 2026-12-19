@@ -1,0 +1,54 @@
+{
+  "generated_utc": "2026-12-19T20:36:19Z",
+  "method": "dnspython in-process perf_counter; nouvelle connexion par requete; cache chaud (echauffement) ; loopback 127.0.0.1 ; BIND 9.18",
+  "query": "bank.lab.test A",
+  "warmup": 15,
+  "n_per_config": 80,
+  "baseline": "classic",
+  "results": {
+    "classic": {
+      "n": 80,
+      "mean_ms": 1.585,
+      "median_ms": 1.426,
+      "min_ms": 0.674,
+      "max_ms": 5.954,
+      "stdev_ms": 0.745,
+      "p95_ms": 2.781,
+      "overhead_vs_classic_pct": 0.0,
+      "label": "Do53 (sans protection)"
+    },
+    "dnssec": {
+      "n": 80,
+      "mean_ms": 2.253,
+      "median_ms": 2.04,
+      "min_ms": 1.467,
+      "max_ms": 5.911,
+      "stdev_ms": 0.696,
+      "p95_ms": 3.6,
+      "overhead_vs_classic_pct": 42.1,
+      "label": "Do53 + DNSSEC"
+    },
+    "dot": {
+      "n": 80,
+      "mean_ms": 10.36,
+      "median_ms": 9.278,
+      "min_ms": 8.297,
+      "max_ms": 66.704,
+      "stdev_ms": 6.523,
+      "p95_ms": 11.891,
+      "overhead_vs_classic_pct": 553.6,
+      "label": "DNS over TLS (DoT)"
+    },
+    "doh": {
+      "n": 80,
+      "mean_ms": 59.893,
+      "median_ms": 57.953,
+      "min_ms": 14.683,
+      "max_ms": 120.107,
+      "stdev_ms": 15.499,
+      "p95_ms": 92.283,
+      "overhead_vs_classic_pct": 3678.7,
+      "label": "DNS over HTTPS (DoH)"
+    }
+  }
+}
